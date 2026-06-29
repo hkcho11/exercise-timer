@@ -1,6 +1,6 @@
 // src/screens/MainScreen.tsx
 import React, { useState, useCallback, useEffect } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, SafeAreaView } from 'react-native';
+import { View, Text, Pressable, StyleSheet, SafeAreaView } from 'react-native';
 import { useTimer } from '../hooks/useTimer';
 import { useSoundAlert } from '../hooks/useSoundAlert';
 import { DrumRollPicker } from '../components/DrumRollPicker';
@@ -42,7 +42,7 @@ export function MainScreen({ onToggleRef }: MainScreenProps) {
         updateSettings(saved);
       }
     });
-  }, []);
+  }, [updateSettings]);
 
   // Expose togglePause via ref for Back Tap (Task 9)
   useEffect(() => {
@@ -73,7 +73,7 @@ export function MainScreen({ onToggleRef }: MainScreenProps) {
       <Text style={styles.title}>운동 타이머</Text>
 
       {!isRunning ? (
-        <View style={styles.settingsContainer}>
+        <Pressable style={styles.settingsContainer} onPress={() => setActivePicker(null)}>
           <DrumRollPicker
             label="운동 시간"
             values={EXERCISE_VALUES}
@@ -101,7 +101,7 @@ export function MainScreen({ onToggleRef }: MainScreenProps) {
             visible={activePicker === 'rest'}
             onClose={() => setActivePicker(activePicker === 'rest' ? null : 'rest')}
           />
-        </View>
+        </Pressable>
       ) : (
         <TimerDisplay
           phase={phase}

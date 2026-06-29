@@ -9,7 +9,10 @@
     "scheme": "exercisetimer",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.exercisetimer.app"
+      "bundleIdentifier": "com.exercisetimer.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "adaptiveIcon": {
