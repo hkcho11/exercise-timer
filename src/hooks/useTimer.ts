@@ -17,12 +17,14 @@ export interface UseTimerReturn {
 export function useTimer(
   onWarning: () => void,
   onComplete: () => void,
+  onFinish: () => void,
 ): UseTimerReturn {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [phase, setPhase] = useState<TimerPhase>('IDLE');
   const [currentRound, setCurrentRound] = useState(1);
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [startCount, setStartCount] = useState(0);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const warningFiredRef = useRef(false);
@@ -45,17 +47,18 @@ export function useTimer(
       warningFiredRef.current = false;
       setPhase(newPhase);
       setTimeRemaining(duration);
+      setStartCount(c => c + 1);
     },
     [],
   );
 
   const advancePhase = useCallback(
     (finishedPhase: TimerPhase, round: number, currentSettings: TimerSettings) => {
-      onComplete();
       if (finishedPhase === 'EXERCISE') {
         if (round < currentSettings.rounds) {
+          onComplete();
           if (currentSettings.restTime > 0) {
-            setCurrentRound(round); // round increments after REST
+            setCurrentRound(round);
             startPhase('REST', currentSettings.restTime);
           } else {
             setCurrentRound(round + 1);
@@ -64,14 +67,16 @@ export function useTimer(
         } else {
           setPhase('DONE');
           clearTimer();
+          onFinish();
         }
       } else {
         // REST finished
+        onComplete();
         setCurrentRound(round + 1);
         startPhase('EXERCISE', currentSettings.exerciseTime);
       }
     },
-    [onComplete, startPhase, clearTimer],
+    [onComplete, onFinish, startPhase, clearTimer],
   );
 
   useEffect(() => {
@@ -98,7 +103,7 @@ export function useTimer(
     }, 1000);
 
     return clearTimer;
-  }, [phase, isPaused, onWarning, advancePhase, clearTimer]);
+  }, [phase, isPaused, startCount, onWarning, advancePhase, clearTimer]);
 
   const start = useCallback(() => {
     setCurrentRound(1);
