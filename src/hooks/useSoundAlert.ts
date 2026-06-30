@@ -1,8 +1,8 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { Audio } from 'expo-av';
 
-const WARNING_SOUND = require('../assets/sounds/warning.mp3');
-const COMPLETE_SOUND = require('../assets/sounds/complete.mp3');
+const WARNING_SOUND = require('../assets/sounds/warning.wav');
+const COMPLETE_SOUND = require('../assets/sounds/complete.wav');
 
 export interface UseSoundAlertReturn {
   playWarning: () => Promise<void>;
