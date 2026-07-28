@@ -68,18 +68,20 @@ body {
 .sound-preview-row {
   display: flex;
   gap: 8px;
-  justify-content: flex-end;
+  width: 100%;
 }
 
 .btn-preview-labeled {
+  flex: 1;
   background: none;
   border: 1px solid #444;
   border-radius: 8px;
   color: #aaa;
-  font-size: 14px;
-  padding: 8px 14px;
+  font-size: 12px;
+  padding: 8px 6px;
   cursor: pointer;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .btn-preview-labeled:active {
@@ -95,14 +97,8 @@ body {
   gap: 8px;
 }
 
-.timer-phase {
-  font-size: 22px;
-  color: #888;
-  letter-spacing: 0.5px;
-}
-
 .timer-time {
-  font-size: clamp(96px, 22vw, 160px);
+  font-size: clamp(110px, 28vw, 200px);
   font-weight: 100;
   letter-spacing: -4px;
   line-height: 1;
@@ -110,10 +106,19 @@ body {
 }
 
 .timer-round {
-  font-size: 28px;
-  font-weight: 500;
-  color: #ccc;
-  margin-top: 8px;
+  font-size: 32px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.timer-exercise {
+  font-size: 18px;
+  color: #888;
+}
+
+.timer-time--rest {
+  color: #00c4ff;
 }
 
 .timer-total {
@@ -140,6 +145,11 @@ body {
 
 .btn:active {
   opacity: 0.7;
+}
+
+.btn-sm {
+  padding: 11px 24px;
+  font-size: 15px;
 }
 
 .btn-primary {

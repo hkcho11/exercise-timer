@@ -6,6 +6,7 @@ import { TimerSettings, SoundStyle, SOUND_STYLE_LABELS } from './types';
 
 const EXERCISE_VALUES = Array.from({ length: 359 }, (_, i) => (i + 1) * 10);
 const REST_VALUES = [0, ...Array.from({ length: 719 }, (_, i) => (i + 1) * 5)];
+const EXERCISE_COUNT_VALUES = Array.from({ length: 20 }, (_, i) => i + 1);
 const ROUND_VALUES = Array.from({ length: 20 }, (_, i) => i + 1);
 const SOUND_STYLES = Object.keys(SOUND_STYLE_LABELS) as SoundStyle[];
 
@@ -19,7 +20,18 @@ export default function App() {
   const [soundStyle, setSoundStyle] = useState<SoundStyle>(loadSoundStyle);
 
   const { playWarning, playComplete, playFinish, unlock } = useSoundAlert(soundStyle);
-  const { phase, currentRound, timeRemaining, isPaused, settings, updateSettings, start, togglePause, stop } =
+  const {
+    phase,
+    currentRound,
+    currentExercise,
+    timeRemaining,
+    isPaused,
+    settings,
+    updateSettings,
+    start,
+    togglePause,
+    stop,
+  } =
     useTimer(playWarning, playComplete, playFinish);
 
   useEffect(() => {
@@ -56,6 +68,30 @@ export default function App() {
             </select>
           </div>
           <div className="setting-row">
+            <span className="setting-label">운동 개수</span>
+            <select
+              className="setting-select"
+              value={settings.exerciseCount}
+              onChange={e => handleSettingChange('exerciseCount', Number(e.target.value))}
+            >
+              {EXERCISE_COUNT_VALUES.map(v => (
+                <option key={v} value={v}>{v}개</option>
+              ))}
+            </select>
+          </div>
+          <div className="setting-row">
+            <span className="setting-label">운동 사이 휴식</span>
+            <select
+              className="setting-select"
+              value={settings.restTime}
+              onChange={e => handleSettingChange('restTime', Number(e.target.value))}
+            >
+              {REST_VALUES.map(v => (
+                <option key={v} value={v}>{v === 0 ? '없음' : fmt(v)}</option>
+              ))}
+            </select>
+          </div>
+          <div className="setting-row">
             <span className="setting-label">라운드</span>
             <select
               className="setting-select"
@@ -68,11 +104,11 @@ export default function App() {
             </select>
           </div>
           <div className="setting-row">
-            <span className="setting-label">쉬는 시간</span>
+            <span className="setting-label">라운드 사이 휴식</span>
             <select
               className="setting-select"
-              value={settings.restTime}
-              onChange={e => handleSettingChange('restTime', Number(e.target.value))}
+              value={settings.roundRestTime}
+              onChange={e => handleSettingChange('roundRestTime', Number(e.target.value))}
             >
               {REST_VALUES.map(v => (
                 <option key={v} value={v}>{v === 0 ? '없음' : fmt(v)}</option>
@@ -92,9 +128,9 @@ export default function App() {
             </select>
           </div>
           <div className="sound-preview-row">
-            <button className="btn-preview-labeled" onClick={playWarning}>경고</button>
-            <button className="btn-preview-labeled" onClick={playComplete}>완료</button>
-            <button className="btn-preview-labeled" onClick={playFinish}>완전종료</button>
+            <button className="btn-preview-labeled" onClick={playWarning}>5초 카운트</button>
+            <button className="btn-preview-labeled" onClick={playComplete}>종목·휴식 종료</button>
+            <button className="btn-preview-labeled" onClick={playFinish}>전체 완료</button>
           </div>
         </div>
         <div className="controls">
@@ -120,30 +156,55 @@ export default function App() {
   }
 
   // ── EXERCISE / REST ──
-  const phaseLabel = phase === 'EXERCISE' ? '운동 중' : '쉬는 시간';
-
   const totalRemaining = (() => {
-    const { rounds, exerciseTime, restTime } = settings;
+    const { rounds, exerciseCount, exerciseTime, restTime, roundRestTime } = settings;
+    const fullRoundTime = exerciseCount * exerciseTime + (exerciseCount - 1) * restTime;
+    const roundsAfterCurrent = rounds - currentRound;
+
     if (phase === 'EXERCISE') {
-      return timeRemaining + (rounds - currentRound) * (exerciseTime + restTime);
+      const exercisesAfterCurrent = exerciseCount - currentExercise;
+      return timeRemaining
+        + exercisesAfterCurrent * (restTime + exerciseTime)
+        + roundsAfterCurrent * (roundRestTime + fullRoundTime);
     }
-    const remaining = rounds - currentRound;
-    return timeRemaining + remaining * exerciseTime + (remaining - 1) * restTime;
+
+    if (phase === 'EXERCISE_REST') {
+      const exercisesRemaining = exerciseCount - currentExercise;
+      return timeRemaining
+        + exercisesRemaining * exerciseTime
+        + Math.max(0, exercisesRemaining - 1) * restTime
+        + roundsAfterCurrent * (roundRestTime + fullRoundTime);
+    }
+
+    return timeRemaining
+      + roundsAfterCurrent * fullRoundTime
+      + Math.max(0, roundsAfterCurrent - 1) * roundRestTime;
   })();
+
+  const isRest = phase !== 'EXERCISE';
+  const phaseLabel = phase === 'EXERCISE'
+    ? '운동'
+    : phase === 'EXERCISE_REST'
+      ? '운동 사이 휴식'
+      : '라운드 사이 휴식';
 
   return (
     <div className="app">
       <div className="timer">
-        <div className="timer-phase">{phaseLabel}</div>
-        <div className="timer-time">{fmt(timeRemaining)}</div>
-        <div className="timer-round">{currentRound} / {settings.rounds} 라운드</div>
+        <div className="timer-round">
+          라운드 {currentRound} / {settings.rounds}
+        </div>
+        <div className="timer-exercise">
+          {phaseLabel} · {currentExercise} / {settings.exerciseCount}
+        </div>
+        <div className={`timer-time ${isRest ? 'timer-time--rest' : ''}`}>{fmt(timeRemaining)}</div>
         <div className="timer-total">전체 {fmt(totalRemaining)}</div>
       </div>
       <div className="controls">
-        <button className="btn btn-secondary" onClick={togglePause}>
+        <button className="btn btn-sm btn-secondary" onClick={togglePause}>
           {isPaused ? '재개' : '일시정지'}
         </button>
-        <button className="btn btn-danger" onClick={stop}>종료</button>
+        <button className="btn btn-sm btn-danger" onClick={stop}>종료</button>
       </div>
     </div>
   );

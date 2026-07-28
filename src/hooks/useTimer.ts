@@ -5,6 +5,7 @@ import { TimerPhase, TimerSettings, DEFAULT_SETTINGS } from '../types';
 export interface UseTimerReturn {
   phase: TimerPhase;
   currentRound: number;
+  currentExercise: number;
   timeRemaining: number;
   isPaused: boolean;
   settings: TimerSettings;
@@ -22,6 +23,7 @@ export function useTimer(
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [phase, setPhase] = useState<TimerPhase>('IDLE');
   const [currentRound, setCurrentRound] = useState(1);
+  const [currentExercise, setCurrentExercise] = useState(1);
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [startCount, setStartCount] = useState(0);
@@ -29,11 +31,11 @@ export function useTimer(
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const warningFiredRef = useRef(false);
   // Store mutable values accessible inside the interval callback
-  const stateRef = useRef({ phase, currentRound, settings, isPaused });
+  const stateRef = useRef({ phase, currentRound, currentExercise, settings });
 
   useEffect(() => {
-    stateRef.current = { phase, currentRound, settings, isPaused };
-  }, [phase, currentRound, settings, isPaused]);
+    stateRef.current = { phase, currentRound, currentExercise, settings };
+  }, [phase, currentRound, currentExercise, settings]);
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current) {
@@ -43,7 +45,7 @@ export function useTimer(
   }, []);
 
   const startPhase = useCallback(
-    (newPhase: 'EXERCISE' | 'REST', duration: number) => {
+    (newPhase: 'EXERCISE' | 'EXERCISE_REST' | 'ROUND_REST', duration: number) => {
       warningFiredRef.current = false;
       setPhase(newPhase);
       setTimeRemaining(duration);
@@ -53,15 +55,28 @@ export function useTimer(
   );
 
   const advancePhase = useCallback(
-    (finishedPhase: TimerPhase, round: number, currentSettings: TimerSettings) => {
+    (
+      finishedPhase: TimerPhase,
+      round: number,
+      exercise: number,
+      currentSettings: TimerSettings,
+    ) => {
       if (finishedPhase === 'EXERCISE') {
-        if (round < currentSettings.rounds) {
+        if (exercise < currentSettings.exerciseCount) {
           onComplete();
           if (currentSettings.restTime > 0) {
-            setCurrentRound(round);
-            startPhase('REST', currentSettings.restTime);
+            startPhase('EXERCISE_REST', currentSettings.restTime);
+          } else {
+            setCurrentExercise(exercise + 1);
+            startPhase('EXERCISE', currentSettings.exerciseTime);
+          }
+        } else if (round < currentSettings.rounds) {
+          onComplete();
+          if (currentSettings.roundRestTime > 0) {
+            startPhase('ROUND_REST', currentSettings.roundRestTime);
           } else {
             setCurrentRound(round + 1);
+            setCurrentExercise(1);
             startPhase('EXERCISE', currentSettings.exerciseTime);
           }
         } else {
@@ -69,10 +84,14 @@ export function useTimer(
           clearTimer();
           onFinish();
         }
-      } else {
-        // REST finished
+      } else if (finishedPhase === 'EXERCISE_REST') {
+        onComplete();
+        setCurrentExercise(exercise + 1);
+        startPhase('EXERCISE', currentSettings.exerciseTime);
+      } else if (finishedPhase === 'ROUND_REST') {
         onComplete();
         setCurrentRound(round + 1);
+        setCurrentExercise(1);
         startPhase('EXERCISE', currentSettings.exerciseTime);
       }
     },
@@ -93,8 +112,13 @@ export function useTimer(
 
         if (next <= 0) {
           clearTimer();
-          const { phase: p, currentRound: r, settings: s } = stateRef.current;
-          advancePhase(p, r, s);
+          const {
+            phase: p,
+            currentRound: r,
+            currentExercise: e,
+            settings: s,
+          } = stateRef.current;
+          advancePhase(p, r, e, s);
           return 0;
         }
 
@@ -107,6 +131,7 @@ export function useTimer(
 
   const start = useCallback(() => {
     setCurrentRound(1);
+    setCurrentExercise(1);
     startPhase('EXERCISE', settings.exerciseTime);
     setIsPaused(false);
   }, [settings.exerciseTime, startPhase]);
@@ -119,6 +144,7 @@ export function useTimer(
     clearTimer();
     setPhase('IDLE');
     setCurrentRound(1);
+    setCurrentExercise(1);
     setTimeRemaining(0);
     setIsPaused(false);
   }, [clearTimer]);
@@ -130,6 +156,7 @@ export function useTimer(
   return {
     phase,
     currentRound,
+    currentExercise,
     timeRemaining,
     isPaused,
     settings,

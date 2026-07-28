@@ -1,27 +1,24 @@
-export type TimerPhase = 'IDLE' | 'EXERCISE' | 'REST' | 'DONE';
+export type TimerPhase = 'IDLE' | 'EXERCISE' | 'EXERCISE_REST' | 'ROUND_REST' | 'DONE';
 
-export type SoundStyle = 'bell' | 'beep' | 'whistle' | 'drum' | 'marimba' | 'chime' | 'notification' | 'softbeep' | 'voice';
+export type SoundStyle = 'gentle' | 'softbeep';
 
 export const SOUND_STYLE_LABELS: Record<SoundStyle, string> = {
-  bell: '피아노/벨',
-  beep: '전자 비프',
-  whistle: '호루라기',
-  drum: '드럼',
-  marimba: '마림바',
-  chime: '차임',
-  notification: '알림음',
+  gentle: '게임 시그널',
   softbeep: '소프트 비프',
-  voice: '음성 안내',
 };
 
 export interface TimerSettings {
   exerciseTime: number;
+  exerciseCount: number;
   rounds: number;
   restTime: number;
+  roundRestTime: number;
 }
 
 export const DEFAULT_SETTINGS: TimerSettings = {
   exerciseTime: 180,
-  rounds: 5,
+  exerciseCount: 5,
+  rounds: 1,
   restTime: 60,
+  roundRestTime: 60,
 };
